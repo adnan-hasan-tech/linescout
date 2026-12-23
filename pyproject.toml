@@ -10,7 +10,7 @@ requires-python = ">=3.13"
 dependencies = ["fastapi", "uvicorn[standard]"]
 
 [project.optional-dependencies]
-dev = ["ruff", "mypy", "pytest", "pre-commit", "httpx"]
+dev = ["ruff", "mypy", "pytest", "pre-commit", "httpx2"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
