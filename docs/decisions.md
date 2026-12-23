@@ -50,3 +50,18 @@ Each entry records the date, status, context, options considered, decision, reas
   - Strict mode means that every function needs hints, including small helper functions and tests. More time will be spent writing type hints and less on adding features.
   - Some libraries don't include type hints, so strict mypy might report errors about them even when the code is fine. Fixing this needs extra stub packages, or settings telling mypy to ignore those libraries.
   - Pyright and mypy can occasionally disagree, so VS Code might show no warning while mypy's check fails.
+
+## 004: Create a merge commit when merging a pull request
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Context:** GitHub offers three ways to merge a pull request. One goal of this project is to track the work done in as much detail as possible using GitHub, so the timeline of LineScout's creation can be reviewed easily.
+- **Options considered:**
+  - create a merge commit
+  - squash and merge
+  - rebase and merge
+- **Decision:** Create a merge commit when merging a pull request. The commit message attached to a merge is left as default.
+- **Why:** The tracking of LineScout's history should be as extensive as possible. Merge commits mean the `main` branch keeps all commits from a merging branch, and each merge commit marks where a pull request came in, grouping its commits together. Anyone reviewing the history will be able to see every detailed step that was carried out in development, and the groups these steps belong to. The commit message is left as default because it's GitHub's standard.
+- **Downsides:**
+  - A merge commit adds an extra commit to `main` each time a pull request is merged, and small fix commits like removing spelling errors in documents stay in the history. This could introduce clutter as the project grows.
+  - The history for merge commits might not be as easy to read as with the rebase method. Rebase uses a more linear approach whereas with merge commits, the history branches and joins at every merge.
