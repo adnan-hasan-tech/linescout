@@ -65,3 +65,33 @@ Each entry records the date, status, context, options considered, decision, reas
 - **Downsides:**
   - A merge commit adds an extra commit to `main` each time a pull request is merged, and small fix commits like removing spelling errors in documents stay in the history. This could introduce clutter as the project grows.
   - The history for merge commits might not be as easy to read as with the rebase method. Rebase uses a more linear approach whereas with merge commits, the history branches and joins at every merge.
+
+## 005: Set the timeout for TfL requests explicitly to 5 seconds
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Context:** The TfL client calls TfL's API, and the background worker will poll it every 30 seconds. If TfL responds slowly or not at all, a request without a time limit could hang, leaving data stale and letting requests pile up.
+- **Options considered:**
+  - httpx2's default
+  - an explicit 5 seconds
+  - an explicit 10 seconds
+- **Decision:** Set the timeout for TfL requests explicitly to 5 seconds.
+- **Why:** The API request was run 10 times and the slowest response time was 0.24 seconds. Given that the background worker will have a 30-second polling interval, setting the timeout to an explicit 5 seconds seems reasonable, to give enough time for a response, while also avoiding overlapping requests. Setting it explicitly makes the value visible in the code and stops it changing if httpx2's default changes.
+- **Downsides:**
+  - If TfL is slower than 5 seconds, the background worker's poll fails and the data stays one interval older. That's most likely during a major disruption, exactly when users care most about the information.
+  - The measurement to find the slowest time only consisted of 10 requests from one connection at one time of day. It may not reflect peak times.
+
+## 006: Raise a single LineScout exception for TfL failures
+
+- **Date:** 2026-12-26
+- **Status:** Accepted
+- **Context:** Requests to TfL can fail: TfL may be down, a request may time out, or TfL may return an error response. The worker and endpoints that use the client need a consistent way to know a request failed, without the app crashing.
+- **Options considered:**
+  - letting httpx2's errors pass through
+  - returning an empty list
+  - raising LineScout's own exception
+- **Decision:** Raise a single LineScout exception for TfL failures.
+- **Why:** Returning an empty list could give the impression that there is no outage when one exists, since an empty list looks the same as real data with no lines. Passing httpx2's errors through means every caller has to know httpx2's several exception types, so the rest of the app depends on httpx2. The code could break if httpx2's exception types change. Raising LineScout's own exception gives callers one error type to handle, and lets each decide what to do, like keeping the last cached data.
+- **Downsides:**
+  - The original httpx2 error is only visible if it's chained to LineScout's exception.
+  - Every caller has to remember to catch the exception or the error goes unhandled.
