@@ -95,3 +95,17 @@ Each entry records the date, status, context, options considered, decision, reas
 - **Downsides:**
   - The original httpx2 error is only visible if it's chained to LineScout's exception.
   - Every caller has to remember to catch the exception or the error goes unhandled.
+
+## 007: Send LineScout's TfL API key in a header
+
+- **Date:** 2026-12-27
+- **Status:** Accepted
+- **Context:** LineScout's TfL API key has to be sent with every request, and TfL's documented way is as a URL parameter. httpx2's error messages include the full URL, and decision 006 chains those errors into tracebacks and logs, so the documented method would expose the secret key whenever a request failed.
+- **Options considered:**
+  - send LineScout's TfL API key as a URL parameter, as TfL documents
+  - send LineScout's TfL API key in a header
+- **Decision:** Send LineScout's TfL API key in a header.
+- **Why:** httpx2's error messages don't include request headers, so a key sent in a header won't be logged through the chained errors from 006. TfL doesn't document a header for this API, so it was tested: a fake key was used for both the header and URL methods, and a 429 error code was returned, while a request with no key returned 200. This showed TfL reads the key from the header, although undocumented.
+- **Downsides:**
+  - TfL doesn't document the header for this API, so it could stop working without notice.
+  - If TfL ever stopped reading the header, requests wouldn't fail; TfL would treat them as anonymous. LineScout would have lower rate limits and the change wouldn't show up as an error.
